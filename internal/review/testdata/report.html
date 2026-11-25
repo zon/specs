@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<body>
+<details>
+<summary><span class="file-path">src/a.go</span></summary>
+<div class="comment-card" data-comment-card data-category="bug" data-severity="high" data-mark-id="11111111-1111-1111-1111-111111111111#0" hidden>
+  <div class="comment-meta">
+    <span class="comment-badge cat-bug">bug</span>
+    <span class="comment-badge severity-high">high</span>
+    <span class="comment-lines sr-only">L10-L12</span>
+    <span class="comment-badge mark-chip" data-mark-chip hidden></span>
+  </div>
+  <div class="comment-content">Guard the &lt;nil&gt; case &amp; retry.</div>
+  <div class="comment-code-diff">
+    <div class="code-panel code-existing">
+      <pre class="code-numbered"><code><span class="code-line"><span class="line-no" aria-hidden="true">10</span><span class="line-text">	if err != nil {</span></span>
+<span class="code-line"><span class="line-no" aria-hidden="true">11</span><span class="line-text">		return err</span></span></code></pre>
+    </div>
+    <div class="code-panel code-suggestion">
+      <pre class="code-gutter-offset"><code>	if err != nil &amp;&amp; x {
+		return err
+	}</code></pre>
+    </div>
+  </div>
+  <div class="comment-actions">
+    <button type="button" data-set-mark="fixed">Fixed</button>
+  </div>
+</div>
+<div class="comment-card" data-comment-card data-mark="fixed" data-category="bug" data-severity="medium" data-mark-id="11111111-1111-1111-1111-111111111111#1" hidden>
+  <div class="comment-meta">
+    <span class="comment-lines sr-only">L20</span>
+    <span class="comment-badge mark-chip mark-fixed" data-mark-chip>fixed</span>
+  </div>
+  <div class="comment-content">Already fixed.</div>
+  <div class="comment-actions">
+  </div>
+</div>
+</details>
+<details>
+<summary><span class="file-path">src/b.go</span></summary>
+<div class="comment-card" data-comment-card data-mark-id="22222222-2222-2222-2222-222222222222#0" data-mark="ignored" data-category="style" data-severity="low" hidden>
+  <div class="comment-meta">
+    <span class="comment-lines sr-only">L5</span>
+    <span class="comment-badge mark-chip mark-ignored" data-mark-chip>ignored</span>
+  </div>
+  <div class="comment-content">Ignored.</div>
+  <div class="comment-actions">
+  </div>
+</div>
+</details>
+</body>
+</html>

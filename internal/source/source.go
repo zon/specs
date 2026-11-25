@@ -2,6 +2,7 @@ package source
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -61,6 +62,9 @@ func (s *Scope) UnmarshalText(text []byte) error {
 type Definition struct {
 	Kind Kind
 	Name string
+	// Rel is a skill support file's path below its skill directory. It is
+	// empty for SKILL.md, an agent, or a doc.
+	Rel  string
 	Path string
 }
 
@@ -82,7 +86,10 @@ var kindSpecs = map[Kind]kindSpec{
 func RelPath(d Definition) string {
 	switch d.Kind {
 	case Skill:
-		return filepath.Join("skills", d.Name, "SKILL.md")
+		if d.Rel == "" {
+			return filepath.Join("skills", d.Name, "SKILL.md")
+		}
+		return filepath.Join("skills", d.Name, d.Rel)
 	case Doc:
 		return filepath.Join("docs", "zpecs", d.Name+".md")
 	default:
@@ -111,7 +118,7 @@ func ReadKinds(kinds []Kind, dir string) ([]Definition, error) {
 }
 
 // readKind finds the definitions matching a pattern in a source and names
-// each one with the name function.
+// each one with the name function. A skill also reads its support files.
 func readKind(kind Kind, pattern string, name func(string) string, dir string) ([]Definition, error) {
 	matches, err := filepath.Glob(filepath.Join(dir, pattern))
 	if err != nil {
@@ -125,7 +132,38 @@ func readKind(kind Kind, pattern string, name func(string) string, dir string) (
 			Path: path,
 		})
 	}
+	if kind == Skill {
+		for _, path := range matches {
+			files, err := readSkillFiles(name(path), path)
+			if err != nil {
+				return nil, err
+			}
+			defs = append(defs, files...)
+		}
+	}
 	return defs, nil
+}
+
+// readSkillFiles returns a definition for every regular file below a
+// skill's directory except SKILL.md itself.
+func readSkillFiles(name, skillPath string) ([]Definition, error) {
+	dir := filepath.Dir(skillPath)
+	var defs []Definition
+	err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if path == skillPath || entry.IsDir() || !entry.Type().IsRegular() {
+			return nil
+		}
+		rel, err := filepath.Rel(dir, path)
+		if err != nil {
+			return err
+		}
+		defs = append(defs, Definition{Kind: Skill, Name: name, Rel: rel, Path: path})
+		return nil
+	})
+	return defs, err
 }
 
 // skillName is the skill directory's name below skills/.

@@ -23,6 +23,7 @@ Documents live in [docs/zpecs/](docs/zpecs/README.md) and install to `docs/zpecs
 Author skills in the central `skills/<name>/SKILL.md` directory. Use the `write-skill` skill, or follow the same rules by hand:
 
 - The frontmatter `name` must match the directory name.
+- Put scripts and other support files in the skill directory and reference them with relative paths. `zpecs` copies them beside `SKILL.md`.
 - Reference documents with markdown links at their installed path: `[docs/zpecs/architecture.md](docs/zpecs/architecture.md)`. Never a bare path, never a code span.
 - Reference documentation rather than restating it. See the `write-skill` and `write-agent` skills.
 

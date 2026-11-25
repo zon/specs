@@ -70,6 +70,12 @@ func writeSourceFile(t *testing.T, dir, rel, content string) {
 	writeFile(t, dir, rel, content)
 }
 
+// WriteSkillFile writes one support file below a skill's directory under dir.
+func WriteSkillFile(t *testing.T, dir, name, rel, content string) {
+	t.Helper()
+	writeSourceFile(t, dir, source.RelPath(source.Definition{Kind: source.Skill, Name: name, Rel: rel}), content)
+}
+
 // WriteSkill writes one skill at its layout path under dir.
 func WriteSkill(t *testing.T, dir, name string) {
 	t.Helper()
@@ -182,43 +188,4 @@ func CaptureReport(t *testing.T) func() string {
 	report.Out = &buf
 	t.Cleanup(func() { report.Out = prev })
 	return buf.String
-}
-
-// FakeOpenCode installs a fake opencode executable on PATH that appends its
-// working directory and arguments to a record file. The returned func
-// returns the record, or "" when opencode has not run yet.
-func FakeOpenCode(t *testing.T) func() string {
-	t.Helper()
-	dir := t.TempDir()
-	record := filepath.Join(dir, "record")
-	script := "#!/bin/sh\n" +
-		"echo \"pwd: $(pwd)\" >> " + record + "\n" +
-		"echo \"args: $*\" >> " + record + "\n"
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "opencode"), []byte(script), 0o755))
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	return func() string {
-		content, err := os.ReadFile(record)
-		if os.IsNotExist(err) {
-			return ""
-		}
-		require.NoError(t, err)
-		return string(content)
-	}
-}
-
-// RanIn returns the record line the fake opencode writes for a run in dir.
-func RanIn(dir string) string {
-	return "pwd: " + dir + "\n"
-}
-
-// RanAgainstMessage returns the args record line the fake opencode writes
-// for a review with the given model and prompt message.
-func RanAgainstMessage(model, message string) string {
-	return "args: run --model " + model + " " + message + "\n"
-}
-
-// RanAgainstMessageVariant returns the args record line the fake opencode
-// writes for a review with the given model, variant, and prompt message.
-func RanAgainstMessageVariant(model, variant, message string) string {
-	return "args: run --model " + model + " --variant " + variant + " " + message + "\n"
 }

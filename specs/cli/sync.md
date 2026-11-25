@@ -36,6 +36,11 @@ The system SHALL write rendered definitions to the target's directories, keyed b
 - WHEN the system writes a skill and an agent
 - THEN it writes them to `.opencode/skills/<name>/SKILL.md` and `.opencode/agents/<name>.md`
 
+#### Scenario: Skill support files
+- GIVEN a source file at `skills/review/scripts/list.py`
+- WHEN the system writes it to either target
+- THEN it writes it under the skill's directory as `scripts/list.py`, unchanged
+
 #### Scenario: Docs target
 - GIVEN `update docs`
 - WHEN the system writes a doc

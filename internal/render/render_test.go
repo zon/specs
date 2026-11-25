@@ -181,6 +181,16 @@ func TestDefinitionReturnsSkillVerbatim(t *testing.T) {
 	require.Equal(t, want, got)
 }
 
+func TestDefinitionCopiesSkillFileWithoutRendering(t *testing.T) {
+	content := "print('{{ .orchestration }}')\n"
+	path := writeDefinitionFile(t, filepath.Join("skills", "address-review", "scripts", "list.py"), content)
+	d := source.Definition{Kind: source.Skill, Name: "address-review", Rel: filepath.Join("scripts", "list.py"), Path: path}
+
+	got, err := definition(d, source.Claude, Features{Orchestration: true})
+	require.NoError(t, err)
+	require.Equal(t, content, got)
+}
+
 func TestDefinitionReturnsDocVerbatim(t *testing.T) {
 	path := writeDefinitionFile(t, filepath.Join("docs", "zpecs", "prose.md"), "# Prose guidelines\n")
 

@@ -160,6 +160,7 @@ func updatePair(root, sourceDir, sourceLabel string, p pair, features render.Fea
 // whose rendered text is not blank, keyed by definition. A definition
 // that renders to nothing is dropped, so the run neither writes it nor
 // records it as owned, and a file it wrote before is removed as stale.
+// An empty skill support file is kept, because copying it is the point.
 func renderDefs(defs []source.Definition, content func(source.Definition) (string, error)) ([]source.Definition, map[source.Definition]string, error) {
 	texts := make(map[source.Definition]string, len(defs))
 	kept := make([]source.Definition, 0, len(defs))
@@ -168,7 +169,8 @@ func renderDefs(defs []source.Definition, content func(source.Definition) (strin
 		if err != nil {
 			return nil, nil, err
 		}
-		if strings.TrimSpace(text) == "" {
+		blank := strings.TrimSpace(text) == ""
+		if blank && !(d.Kind == source.Skill && d.Rel != "") {
 			continue
 		}
 		texts[d] = text

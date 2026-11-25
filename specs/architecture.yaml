@@ -7,9 +7,6 @@
 - path: internal/gitops
   description: Resolves the repository root and clones remote sources.
 
-- path: internal/opencode
-  description: Runs opencode to review a repository.
-
 - path: internal/targetdir
   description: Writes definitions into a repository's target directories and records ownership and features.
 
@@ -30,5 +27,5 @@
   orchestration: true
 
 - path: internal/review
-  description: Orchestrates review runs.
+  description: Reads and marks comments in a review report.
   orchestration: true

@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/alecthomas/kong"
-	"github.com/zon/specs/internal/opencode"
 	"github.com/zon/specs/internal/review"
 	"github.com/zon/specs/internal/source"
 	"github.com/zon/specs/internal/spec"
@@ -24,17 +23,15 @@ const defaultSourceURL = "https://github.com/zon/specs"
 
 // cliVars feeds kong's ${...} interpolation in the grammar.
 var cliVars = kong.Vars{
-	"version":         version,
-	"default_source":  defaultSourceURL,
-	"default_model":   opencode.DefaultModel,
-	"default_variant": opencode.DefaultVariant,
+	"version":        version,
+	"default_source": defaultSourceURL,
 }
 
 // cli is the kong grammar for the whole application.
 type cli struct {
 	Version kong.VersionFlag `name:"version" help:"Print version information and quit"`
 	Update  updateCmd        `cmd:"" help:"renders skills, agents, and docs"`
-	Review  reviewCmd        `cmd:"" help:"reviews the repository against the code, architecture, or prose guidelines"`
+	Review  reviewCmd        `cmd:"" help:"works with a review.html report"`
 	Convert convertCmd       `cmd:"" help:"turns a spec markdown file into JSON"`
 }
 
@@ -60,29 +57,49 @@ func (u *updateCmd) Run() error {
 
 // reviewCmd is the kong grammar for `zpecs review`.
 type reviewCmd struct {
-	Scope   opencode.Scope `arg:"" help:"code, architecture, or prose"`
-	Model   *string        `name:"model" help:"model opencode uses. Defaults to ${default_model}."`
-	Variant *string        `name:"variant" help:"variant opencode uses. Defaults to ${default_variant} when no model or variant is given."`
+	List reviewListCmd `cmd:"" help:"list review comments and their mark state"`
+	Get  reviewGetCmd  `cmd:"" help:"get one review comment in full"`
+	Fix  reviewFixCmd  `cmd:"" help:"mark a review comment fixed"`
 }
 
-// options resolves the parsed flags into review options.
-func (r *reviewCmd) options() review.Options {
-	model := opencode.DefaultModel
-	if r.Model != nil {
-		model = *r.Model
-	}
-	variant := ""
-	if r.Variant != nil {
-		variant = *r.Variant
-	}
-	if r.Model == nil && r.Variant == nil {
-		variant = opencode.DefaultVariant
-	}
-	return review.Options{Scope: r.Scope, Model: model, Variant: variant}
+// reviewListCmd is the kong grammar for `zpecs review list`.
+type reviewListCmd struct {
+	Report   string          `arg:"" optional:"" default:"review.html" help:"path to the review report"`
+	Severity review.Severity `name:"severity" enum:"critical,high,medium,low" default:"low" help:"show comments at this severity or higher"`
+	Mark     review.Mark     `name:"mark" enum:"open,fixed,ignored,all" default:"open" help:"show only comments in this mark state"`
 }
 
-func (r *reviewCmd) Run() error {
-	return review.Run(r.options())
+func (r *reviewListCmd) Run() error {
+	return review.List(os.Stdout, r.Report, r.Severity, r.Mark)
+}
+
+// reviewGetCmd is the kong grammar for `zpecs review get`.
+type reviewGetCmd struct {
+	MarkID string `arg:"" help:"full mark id of the comment"`
+	Report string `arg:"" optional:"" default:"review.html" help:"path to the review report"`
+}
+
+func (r *reviewGetCmd) Run() error {
+	return review.Get(os.Stdout, r.Report, r.MarkID)
+}
+
+// reviewFixCmd is the kong grammar for `zpecs review fix`.
+type reviewFixCmd struct {
+	MarkID string `arg:"" help:"full mark id of the comment"`
+	Report string `arg:"" optional:"" default:"review.html" help:"path to the review report"`
+}
+
+func (r *reviewFixCmd) Run() error {
+	changed, err := review.MarkFixed(r.Report, r.MarkID)
+	if err != nil {
+		return err
+	}
+	if changed {
+		fmt.Printf("%s marked fixed\n", r.MarkID)
+	} else {
+		fmt.Printf("%s already fixed\n", r.MarkID)
+	}
+	return nil
 }
 
 // convertCmd is the kong grammar for `zpecs convert`.

@@ -6,7 +6,7 @@ It is a Go program that parses arguments with [kong](https://github.com/alecthom
 
 ## Commands
 
-One command takes an optional scope:
+`update` takes an optional scope:
 
 - `update` — render skill definitions, and sync the standards docs
 - `update skills` — render skill definitions only
@@ -27,17 +27,34 @@ All four take the same flags. A full `update` skips agents unless you pass `--ag
 
 `ZPECS_SOURCE` sets the source when `--source` is absent.
 
+## Review
+
+`review` works with an open-code-review session report:
+
+- `review list [REPORT]` — print the comments and their counts as JSON
+- `review get MARK_ID [REPORT]` — print one comment in full as JSON
+- `review fix MARK_ID [REPORT]` — mark the comment with that `data-mark-id` as fixed
+
+`REPORT` defaults to `review.html` at the repository root. `review list` lists only open comments by default and writes a JSON document with a `comments` array and a `summary` object. Each comment has `mark`, `severity`, `category`, `path`, `lines`, `mark_id`, and `body`. `body` is a 300-character excerpt for open comments and empty for marked comments. `summary` counts the listed comments by mark and counts listed open comments at medium severity or higher. `review fix` changes only the matching card and reports when it was already fixed.
+
+`review list` takes `--severity critical|high|medium|low` to print only comments at that severity or higher. It defaults to `low`, which prints every severity.
+
+`review list` takes `--mark open|fixed|ignored|all` to choose which mark states to print. It defaults to `open`. Pass `--mark all` to see fixed and ignored comments too.
+
+`review get` writes one comment as JSON with `report`, `mark_id`, `mark`, `severity`, `category`, `path`, `lines`, the full `body`, `existing_code`, and `suggestion`. A panel the report lacks is an empty string.
+
 ## Definitions
 
 Definitions are the neutral source of truth. They live in the GitHub repository:
 
 ```
 skills/<name>/SKILL.md
+skills/<name>/<path>
 agents/<name>.md
 docs/zpecs/<name>.md
 ```
 
-Skills follow the [Agent Skills spec](https://agentskills.io/specification). Agents follow the [Agent Format](agent-format.md). Docs are copied verbatim.
+Skills follow the [Agent Skills spec](https://agentskills.io/specification). A skill's support files, such as scripts and references, are copied verbatim beside its `SKILL.md`. Agents follow the [Agent Format](agent-format.md). Docs are copied verbatim.
 
 ## Source
 
@@ -47,9 +64,11 @@ A local source must have the same layout as the repository.
 
 The commands must run inside a git repository, locate the repo root, and write there:
 
-- `claude` — `.claude/skills/<name>/SKILL.md` and `.claude/agents/<name>.md`
-- `opencode` — `.opencode/skills/<name>/SKILL.md` and `.opencode/agents/<name>.md`
+- `claude` — `.claude/skills/<name>/` and `.claude/agents/<name>.md`
+- `opencode` — `.opencode/skills/<name>/` and `.opencode/agents/<name>.md`
 - `docs` — `docs/zpecs/<name>.md`. Docs are target-independent
+
+A skill's directory holds its `SKILL.md` and every support file.
 
 The `.zpecs` manifest records which files the run wrote. The docs manifest also records the feature flags the run enabled. It uses the same owned-file semantics as the other targets: it replaces the files it wrote before and leaves everything else alone. The manifest is removed when it would be empty, so a repo whose `docs/zpecs/` files came from a copy never accumulates one.
 

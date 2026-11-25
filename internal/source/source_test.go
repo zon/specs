@@ -103,6 +103,36 @@ func TestReadKindsErrorsOnUnknownKind(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestReadKindsReadsSkillFiles(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "skills", "review", "SKILL.md"), "# review\n")
+	write(t, filepath.Join(dir, "skills", "review", "resources", "notes.md"), "# notes\n")
+	write(t, filepath.Join(dir, "skills", "review", "scripts", "list.py"), "print('list')\n")
+
+	defs, err := ReadKinds([]Kind{Skill}, dir)
+	require.NoError(t, err)
+
+	require.Equal(t, []Definition{
+		{Kind: Skill, Name: "review", Path: filepath.Join(dir, "skills", "review", "SKILL.md")},
+		{Kind: Skill, Name: "review", Rel: filepath.Join("resources", "notes.md"), Path: filepath.Join(dir, "skills", "review", "resources", "notes.md")},
+		{Kind: Skill, Name: "review", Rel: filepath.Join("scripts", "list.py"), Path: filepath.Join(dir, "skills", "review", "scripts", "list.py")},
+	}, defs)
+}
+
+func TestReadKindsIgnoresSkillFilesOutsideASkill(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "skills", "loose.md"), "# loose\n")
+	write(t, filepath.Join(dir, "skills", "editor", "notes.md"), "# notes\n")
+	write(t, filepath.Join(dir, "skills", "prose-editor", "SKILL.md"), "# prose-editor\n")
+
+	defs, err := ReadKinds([]Kind{Skill}, dir)
+	require.NoError(t, err)
+
+	require.Equal(t, []Definition{
+		{Kind: Skill, Name: "prose-editor", Path: filepath.Join(dir, "skills", "prose-editor", "SKILL.md")},
+	}, defs)
+}
+
 func TestRelPathReturnsKindLayout(t *testing.T) {
 	cases := []struct {
 		name string
@@ -110,6 +140,7 @@ func TestRelPathReturnsKindLayout(t *testing.T) {
 		want string
 	}{
 		{name: "skill", d: Definition{Kind: Skill, Name: "prose-editor"}, want: filepath.Join("skills", "prose-editor", "SKILL.md")},
+		{name: "skill file", d: Definition{Kind: Skill, Name: "address-review", Rel: filepath.Join("scripts", "list.py")}, want: filepath.Join("skills", "address-review", "scripts", "list.py")},
 		{name: "agent", d: Definition{Kind: Agent, Name: "code-architect"}, want: filepath.Join("agents", "code-architect.md")},
 		{name: "doc", d: Definition{Kind: Doc, Name: "architecture"}, want: filepath.Join("docs", "zpecs", "architecture.md")},
 		{name: "unknown kind", d: Definition{Kind: Kind(99), Name: "x"}, want: filepath.Join("agents", "x.md")},

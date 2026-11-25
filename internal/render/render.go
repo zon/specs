@@ -52,13 +52,17 @@ func Enabled(orchestration, process, design bool) Features {
 
 // definition returns a definition's text for a target. It reads the
 // definition file and renders it through the template with the enabled
-// features. A definition that renders to nothing returns an empty string,
-// whatever its kind. Skills and docs otherwise return the rendered text.
-// It parses and frames agents.
+// features. A skill support file is copied verbatim. A definition that
+// renders to nothing returns an empty string, whatever its kind. Skills
+// and docs otherwise return the rendered text. It parses and frames
+// agents.
 func definition(d source.Definition, targetName string, features Features) (string, error) {
 	raw, err := os.ReadFile(d.Path)
 	if err != nil {
 		return "", fmt.Errorf("reading %s: %w", d.Path, err)
+	}
+	if d.Kind == source.Skill && d.Rel != "" {
+		return string(raw), nil
 	}
 	text, err := renderTemplate(string(raw), d.Path, features)
 	if err != nil {

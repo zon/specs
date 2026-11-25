@@ -65,6 +65,7 @@ func TestRelPathComposesTargetDirAndSourceLayout(t *testing.T) {
 		want   string
 	}{
 		{name: "claude skill", target: source.Claude, d: skill("prose-editor"), want: filepath.Join(".claude", "skills", "prose-editor", "SKILL.md")},
+		{name: "claude skill file", target: source.Claude, d: source.Definition{Kind: source.Skill, Name: "address-review", Rel: filepath.Join("scripts", "list.py")}, want: filepath.Join(".claude", "skills", "address-review", "scripts", "list.py")},
 		{name: "claude agent", target: source.Claude, d: agent("prose-editor"), want: filepath.Join(".claude", "agents", "prose-editor.md")},
 		{name: "opencode skill", target: source.Opencode, d: skill("prose-editor"), want: filepath.Join(".opencode", "skills", "prose-editor", "SKILL.md")},
 		{name: "opencode agent", target: source.Opencode, d: agent("prose-editor"), want: filepath.Join(".opencode", "agents", "prose-editor.md")},

@@ -13,7 +13,6 @@ import (
 
 	"github.com/alecthomas/kong"
 	"github.com/stretchr/testify/require"
-	"github.com/zon/specs/internal/opencode"
 	"github.com/zon/specs/internal/review"
 	"github.com/zon/specs/internal/source"
 	"github.com/zon/specs/internal/spec"
@@ -115,39 +114,44 @@ func TestParseUpdate(t *testing.T) {
 }
 
 // parseReviewArgs parses `review <args>` with the same kong grammar
-// `run` uses. It returns the resolved options `Run` would use.
-func parseReviewArgs(t *testing.T, args ...string) (review.Options, error) {
+// `run` uses. It returns the parsed command.
+func parseReviewArgs(t *testing.T, args ...string) (reviewCmd, error) {
 	t.Helper()
 	var c cli
 	parser, err := kong.New(&c, cliVars)
 	require.NoError(t, err)
 	if _, err := parser.Parse(append([]string{"review"}, args...)); err != nil {
-		return review.Options{}, err
+		return reviewCmd{}, err
 	}
-	return c.Review.options(), nil
+	return c.Review, nil
 }
 
 func TestParseReview(t *testing.T) {
+	low := review.SeverityLow
 	cases := []struct {
 		name    string
 		args    []string
-		want    review.Options
+		want    reviewCmd
 		wantErr bool
 	}{
-		{name: "code", args: []string{"code"}, want: review.Options{Scope: opencode.ScopeCode, Model: opencode.DefaultModel, Variant: opencode.DefaultVariant}},
-		{name: "architecture", args: []string{"architecture"}, want: review.Options{Scope: opencode.ScopeArchitecture, Model: opencode.DefaultModel, Variant: opencode.DefaultVariant}},
-		{name: "prose", args: []string{"prose"}, want: review.Options{Scope: opencode.ScopeProse, Model: opencode.DefaultModel, Variant: opencode.DefaultVariant}},
-		{name: "model", args: []string{"code", "--model", "anthropic/claude-sonnet-4-5"}, want: review.Options{Scope: opencode.ScopeCode, Model: "anthropic/claude-sonnet-4-5"}},
-		{name: "model equals", args: []string{"code", "--model=anthropic/claude-sonnet-4-5"}, want: review.Options{Scope: opencode.ScopeCode, Model: "anthropic/claude-sonnet-4-5"}},
-		{name: "variant", args: []string{"code", "--variant", "minimal"}, want: review.Options{Scope: opencode.ScopeCode, Model: opencode.DefaultModel, Variant: "minimal"}},
-		{name: "variant equals", args: []string{"code", "--variant=minimal"}, want: review.Options{Scope: opencode.ScopeCode, Model: opencode.DefaultModel, Variant: "minimal"}},
-		{name: "empty variant", args: []string{"code", "--variant", ""}, want: review.Options{Scope: opencode.ScopeCode, Model: opencode.DefaultModel, Variant: ""}},
-		{name: "model and variant", args: []string{"code", "--model", "anthropic/claude-sonnet-4-5", "--variant", "minimal"}, want: review.Options{Scope: opencode.ScopeCode, Model: "anthropic/claude-sonnet-4-5", Variant: "minimal"}},
-		{name: "missing variant value", args: []string{"code", "--variant"}, wantErr: true},
-		{name: "missing model value", args: []string{"code", "--model"}, wantErr: true},
-		{name: "unknown scope", args: []string{"vscode"}, wantErr: true},
-		{name: "missing scope", args: nil, wantErr: true},
-		{name: "unknown flag", args: []string{"--force"}, wantErr: true},
+		{name: "list defaults", args: []string{"list"}, want: reviewCmd{List: reviewListCmd{Report: review.DefaultReport, Severity: low, Mark: review.OpenMark}, Get: reviewGetCmd{Report: review.DefaultReport}, Fix: reviewFixCmd{Report: review.DefaultReport}}},
+		{name: "list report", args: []string{"list", "other.html"}, want: reviewCmd{List: reviewListCmd{Report: "other.html", Severity: low, Mark: review.OpenMark}, Get: reviewGetCmd{Report: review.DefaultReport}, Fix: reviewFixCmd{Report: review.DefaultReport}}},
+		{name: "list severity", args: []string{"list", "--severity", "high"}, want: reviewCmd{List: reviewListCmd{Report: review.DefaultReport, Severity: review.SeverityHigh, Mark: review.OpenMark}, Get: reviewGetCmd{Report: review.DefaultReport}, Fix: reviewFixCmd{Report: review.DefaultReport}}},
+		{name: "list severity equals", args: []string{"list", "--severity=critical"}, want: reviewCmd{List: reviewListCmd{Report: review.DefaultReport, Severity: review.SeverityCritical, Mark: review.OpenMark}, Get: reviewGetCmd{Report: review.DefaultReport}, Fix: reviewFixCmd{Report: review.DefaultReport}}},
+		{name: "list all marks", args: []string{"list", "--mark", "all"}, want: reviewCmd{List: reviewListCmd{Report: review.DefaultReport, Severity: low, Mark: review.AllMarks}, Get: reviewGetCmd{Report: review.DefaultReport}, Fix: reviewFixCmd{Report: review.DefaultReport}}},
+		{name: "get defaults", args: []string{"get", "id#0"}, want: reviewCmd{List: reviewListCmd{Report: review.DefaultReport, Severity: low, Mark: review.OpenMark}, Get: reviewGetCmd{MarkID: "id#0", Report: review.DefaultReport}, Fix: reviewFixCmd{Report: review.DefaultReport}}},
+		{name: "get report", args: []string{"get", "id#0", "other.html"}, want: reviewCmd{List: reviewListCmd{Report: review.DefaultReport, Severity: low, Mark: review.OpenMark}, Get: reviewGetCmd{MarkID: "id#0", Report: "other.html"}, Fix: reviewFixCmd{Report: review.DefaultReport}}},
+		{name: "fix defaults", args: []string{"fix", "id#0"}, want: reviewCmd{List: reviewListCmd{Report: review.DefaultReport, Severity: low, Mark: review.OpenMark}, Get: reviewGetCmd{Report: review.DefaultReport}, Fix: reviewFixCmd{MarkID: "id#0", Report: review.DefaultReport}}},
+		{name: "fix report", args: []string{"fix", "id#0", "other.html"}, want: reviewCmd{List: reviewListCmd{Report: review.DefaultReport, Severity: low, Mark: review.OpenMark}, Get: reviewGetCmd{Report: review.DefaultReport}, Fix: reviewFixCmd{MarkID: "id#0", Report: "other.html"}}},
+		{name: "missing command", args: nil, wantErr: true},
+		{name: "old scope", args: []string{"code"}, wantErr: true},
+		{name: "fix missing id", args: []string{"fix"}, wantErr: true},
+		{name: "get missing id", args: []string{"get"}, wantErr: true},
+		{name: "list extra argument", args: []string{"list", "a.html", "b.html"}, wantErr: true},
+		{name: "invalid severity", args: []string{"list", "--severity", "urgent"}, wantErr: true},
+		{name: "missing severity value", args: []string{"list", "--severity"}, wantErr: true},
+		{name: "invalid mark", args: []string{"list", "--mark", "stale"}, wantErr: true},
+		{name: "unknown flag", args: []string{"list", "--force"}, wantErr: true},
 	}
 
 	for _, tc := range cases {
@@ -170,8 +174,9 @@ func TestParseUpdateEnvOverridesDefault(t *testing.T) {
 }
 
 func TestRunRecognizesCommands(t *testing.T) {
-	t.Chdir(testutil.GitRepo(t, nil))
-	testutil.FakeOpenCode(t)
+	repo := testutil.GitRepo(t, nil)
+	writeReviewReport(t, repo)
+	t.Chdir(repo)
 	t.Setenv("ZPECS_SOURCE", gitCloneSource(t))
 	sourceDir := t.TempDir()
 	cases := []struct {
@@ -192,36 +197,25 @@ func TestRunRecognizesCommands(t *testing.T) {
 		{name: "invalid target", args: []string{"update", "--target", "vscode"}, wantErr: true},
 		{name: "unknown flag", args: []string{"update", "--force"}, wantErr: true},
 		{name: "missing source", args: []string{"update", "--source", "/tmp/nope/does-not-exist"}, wantErr: true},
-		{name: "unknown review scope", args: []string{"review", "vscode"}, wantErr: true},
-		{name: "review missing scope", args: []string{"review"}, wantErr: true},
+		{name: "review list", args: []string{"review", "list"}},
+		{name: "review list report", args: []string{"review", "list", "review.html"}},
+		{name: "review list severity", args: []string{"review", "list", "--severity", "high"}},
+		{name: "review list invalid severity", args: []string{"review", "list", "--severity", "urgent"}, wantErr: true},
+		{name: "review list all marks", args: []string{"review", "list", "--mark", "all"}},
+		{name: "review list invalid mark", args: []string{"review", "list", "--mark", "stale"}, wantErr: true},
+		{name: "review get", args: []string{"review", "get", "11111111-1111-1111-1111-111111111111#0"}},
+		{name: "review get missing id", args: []string{"review", "get"}, wantErr: true},
+		{name: "review fix", args: []string{"review", "fix", "11111111-1111-1111-1111-111111111111#0"}},
+		{name: "review missing command", args: []string{"review"}, wantErr: true},
+		{name: "review old scope", args: []string{"review", "code"}, wantErr: true},
+		{name: "review fix missing id", args: []string{"review", "fix"}, wantErr: true},
+		{name: "review list missing report", args: []string{"review", "list", "missing.html"}, wantErr: true},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			err := run(tc.args)
 			require.Equal(t, tc.wantErr, err != nil)
-		})
-	}
-
-	// Each review case must delegate to opencode. Install a fresh fake and
-	// assert opencode ran. A no-op review.Run would pass an err == nil
-	// check on its own.
-	reviewCases := []struct {
-		name string
-		args []string
-	}{
-		{name: "review code", args: []string{"review", "code"}},
-		{name: "review architecture", args: []string{"review", "architecture"}},
-		{name: "review prose", args: []string{"review", "prose"}},
-		{name: "review with model", args: []string{"review", "code", "--model", "anthropic/claude-sonnet-4-5"}},
-		{name: "review with variant", args: []string{"review", "code", "--variant", "minimal"}},
-	}
-
-	for _, tc := range reviewCases {
-		t.Run(tc.name, func(t *testing.T) {
-			read := testutil.FakeOpenCode(t)
-			require.NoError(t, run(tc.args))
-			require.NotEmpty(t, read(), "review did not delegate to opencode")
 		})
 	}
 }
@@ -370,53 +364,122 @@ func TestBinaryRejectsUnknownCommand(t *testing.T) {
 	require.Error(t, cmd.Run())
 }
 
-func TestBinaryRunsReviewCommand(t *testing.T) {
+func TestBinaryRunsReviewCommands(t *testing.T) {
 	binary := buildBinary(t, t.TempDir())
 	repoDir := testutil.GitRepo(t, nil)
-	cases := []struct {
-		name    string
-		args    []string
-		doc     string
-		model   string
-		variant string
-	}{
-		{name: "code", args: []string{"review", "code"}, doc: "docs/zpecs/code.md", model: opencode.DefaultModel, variant: opencode.DefaultVariant},
-		{name: "architecture", args: []string{"review", "architecture"}, doc: "docs/zpecs/architecture.md", model: opencode.DefaultModel, variant: opencode.DefaultVariant},
-		{name: "prose", args: []string{"review", "prose"}, doc: "docs/zpecs/prose.md", model: opencode.DefaultModel, variant: opencode.DefaultVariant},
-		{name: "custom model", args: []string{"review", "code", "--model", "anthropic/claude-sonnet-4-5"}, doc: "docs/zpecs/code.md", model: "anthropic/claude-sonnet-4-5"},
-		{name: "custom variant", args: []string{"review", "code", "--variant", "minimal"}, doc: "docs/zpecs/code.md", model: opencode.DefaultModel, variant: "minimal"},
-	}
+	writeReviewReport(t, repoDir)
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			read := testutil.FakeOpenCode(t)
-			cmd := exec.Command(binary, tc.args...)
-			cmd.Dir = repoDir
-			out, err := cmd.CombinedOutput()
-			require.NoError(t, err, "zpecs %v failed\n%s", tc.args, out)
-			record := read()
-			require.Contains(t, record, "args: run ")
-			require.Contains(t, record, "--model "+tc.model)
-			if tc.variant != "" {
-				require.Contains(t, record, "--variant "+tc.variant)
-			} else {
-				require.NotContains(t, record, "--variant")
-			}
-			require.Contains(t, record, tc.doc)
-			require.Contains(t, record, "pwd: "+repoDir)
-		})
+	list := exec.Command(binary, "review", "list")
+	list.Dir = repoDir
+	out, err := list.CombinedOutput()
+	require.NoError(t, err, "zpecs review list failed\n%s", out)
+	var open struct {
+		Mark     string `json:"mark"`
+		Comments []struct {
+			Mark string `json:"mark"`
+		} `json:"comments"`
+		Summary struct {
+			Open    int `json:"open"`
+			Fixed   int `json:"fixed"`
+			Ignored int `json:"ignored"`
+		} `json:"summary"`
 	}
+	require.NoError(t, json.Unmarshal(out, &open), string(out))
+	require.Equal(t, "open", open.Mark)
+	require.Len(t, open.Comments, 1)
+	require.Equal(t, "open", open.Comments[0].Mark)
+	require.Equal(t, 1, open.Summary.Open)
+	require.Equal(t, 0, open.Summary.Fixed)
+	require.Equal(t, 0, open.Summary.Ignored)
+
+	all := exec.Command(binary, "review", "list", "--mark", "all")
+	all.Dir = repoDir
+	out, err = all.CombinedOutput()
+	require.NoError(t, err, "zpecs review list --mark all failed\n%s", out)
+	var every struct {
+		Comments []struct {
+			Mark string `json:"mark"`
+		} `json:"comments"`
+		Summary struct {
+			Open    int `json:"open"`
+			Fixed   int `json:"fixed"`
+			Ignored int `json:"ignored"`
+		} `json:"summary"`
+	}
+	require.NoError(t, json.Unmarshal(out, &every), string(out))
+	require.Len(t, every.Comments, 3)
+	require.Equal(t, 1, every.Summary.Open)
+	require.Equal(t, 1, every.Summary.Fixed)
+	require.Equal(t, 1, every.Summary.Ignored)
+
+	high := exec.Command(binary, "review", "list", "--severity", "high")
+	high.Dir = repoDir
+	out, err = high.CombinedOutput()
+	require.NoError(t, err, "zpecs review list --severity high failed\n%s", out)
+	var filtered struct {
+		Severity string `json:"severity"`
+		Comments []struct {
+			Mark     string `json:"mark"`
+			Severity string `json:"severity"`
+		} `json:"comments"`
+		Summary struct {
+			Fixed int `json:"fixed"`
+		} `json:"summary"`
+	}
+	require.NoError(t, json.Unmarshal(out, &filtered), string(out))
+	require.Equal(t, "high", filtered.Severity)
+	require.Len(t, filtered.Comments, 1)
+	require.Equal(t, "open", filtered.Comments[0].Mark)
+	require.Equal(t, "high", filtered.Comments[0].Severity)
+	require.Equal(t, 0, filtered.Summary.Fixed)
+
+	const markID = "11111111-1111-1111-1111-111111111111#0"
+
+	get := exec.Command(binary, "review", "get", markID)
+	get.Dir = repoDir
+	out, err = get.CombinedOutput()
+	require.NoError(t, err, "zpecs review get failed\n%s", out)
+	var one struct {
+		Mark         string `json:"mark"`
+		Body         string `json:"body"`
+		ExistingCode string `json:"existing_code"`
+		Suggestion   string `json:"suggestion"`
+	}
+	require.NoError(t, json.Unmarshal(out, &one), string(out))
+	require.Equal(t, "open", one.Mark)
+	require.Equal(t, "Guard the <nil> case & retry.", one.Body)
+	require.NotEmpty(t, one.ExistingCode)
+	require.NotEmpty(t, one.Suggestion)
+
+	fix := exec.Command(binary, "review", "fix", markID, "review.html")
+	fix.Dir = repoDir
+	out, err = fix.CombinedOutput()
+	require.NoError(t, err, "zpecs review fix failed\n%s", out)
+	require.Contains(t, string(out), markID+" marked fixed")
+
+	data, err := os.ReadFile(filepath.Join(repoDir, "review.html"))
+	require.NoError(t, err)
+	require.Contains(t, string(data), `data-mark-id="`+markID+`" hidden data-mark="fixed">`)
+
+	again := exec.Command(binary, "review", "fix", markID)
+	again.Dir = repoDir
+	out, err = again.CombinedOutput()
+	require.NoError(t, err, "second zpecs review fix failed\n%s", out)
+	require.Contains(t, string(out), markID+" already fixed")
 }
 
-func TestBinaryRejectsUnknownReviewScope(t *testing.T) {
+func TestBinaryRejectsOldReviewScope(t *testing.T) {
 	binary := buildBinary(t, t.TempDir())
-	repoDir := testutil.GitRepo(t, nil)
-	read := testutil.FakeOpenCode(t)
-	cmd := exec.Command(binary, "review", "vscode")
-	cmd.Dir = repoDir
-	out, err := cmd.CombinedOutput()
-	require.Error(t, err, "zpecs review vscode unexpectedly succeeded\n%s", out)
-	require.Empty(t, read(), "zpecs review vscode delegated to opencode")
+	cmd := exec.Command(binary, "review", "code")
+	require.Error(t, cmd.Run())
+}
+
+// writeReviewReport copies the review fixture to review.html under dir.
+func writeReviewReport(t *testing.T, dir string) {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "internal", "review", "testdata", "report.html"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "review.html"), data, 0o644))
 }
 
 // gitCloneSource returns a temp git repository seeded with source files.

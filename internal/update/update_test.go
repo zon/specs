@@ -48,6 +48,27 @@ func TestUpdatePairReportsTheRun(t *testing.T) {
 	require.Contains(t, reported(), src)
 }
 
+func TestUpdateSyncsSkillFiles(t *testing.T) {
+	root := testutil.GitRepo(t, nil)
+	t.Chdir(root)
+	src := t.TempDir()
+	testutil.WriteSkill(t, src, "address-review")
+	testutil.WriteSkillFile(t, src, "address-review", filepath.Join("scripts", "list.py"), "print('list')\n")
+	testutil.WriteSkillFile(t, src, "address-review", filepath.Join("scripts", "__init__.py"), "")
+
+	require.NoError(t, Run(Options{Scope: source.ScopeSkills, Source: src, Target: source.Opencode}))
+
+	list := targetdir.RelPath(source.Opencode, source.Definition{Kind: source.Skill, Name: "address-review", Rel: filepath.Join("scripts", "list.py")})
+	content, err := os.ReadFile(filepath.Join(root, list))
+	require.NoError(t, err)
+	require.Equal(t, "print('list')\n", string(content))
+	testutil.RequireFile(t, root, targetdir.RelPath(source.Opencode, source.Definition{Kind: source.Skill, Name: "address-review", Rel: filepath.Join("scripts", "__init__.py")}))
+
+	require.NoError(t, os.Remove(filepath.Join(src, "skills", "address-review", "scripts", "list.py")))
+	require.NoError(t, Run(Options{Scope: source.ScopeSkills, Source: src, Target: source.Opencode}))
+	require.NoFileExists(t, filepath.Join(root, list))
+}
+
 func TestPairsSelectsRunsPerScope(t *testing.T) {
 	const targetName = source.Opencode
 	cases := []struct {
