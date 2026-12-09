@@ -596,6 +596,33 @@ func TestUpdateOnThisRepositoryGatesOrchestration(t *testing.T) {
 	requireLinked(t, root, "orchestration.md")
 }
 
+// TestUpdateOnThisRepositoryGatesArchitecture runs an update against this
+// repository's own definitions. The architecture documents belong to the
+// orchestration feature. With the flag off, the run writes neither document
+// and no written file links to them. With the flag on, both return and a
+// file links to each.
+func TestUpdateOnThisRepositoryGatesArchitecture(t *testing.T) {
+	repoRoot, err := filepath.Abs(filepath.Join("..", ".."))
+	require.NoError(t, err)
+
+	root := testutil.GitRepo(t, nil)
+	t.Chdir(root)
+	opts := Options{Scope: source.ScopeAll, Source: repoRoot, Target: source.Opencode}
+
+	require.NoError(t, Run(opts))
+	for _, name := range []string{"architecture", "architecture-outline"} {
+		require.NoFileExists(t, filepath.Join(root, "docs", "zpecs", name+".md"))
+		requireNotLinked(t, root, name+".md")
+	}
+
+	opts.Orchestration = true
+	require.NoError(t, Run(opts))
+	for _, name := range []string{"architecture", "architecture-outline"} {
+		require.FileExists(t, filepath.Join(root, "docs", "zpecs", name+".md"))
+		requireLinked(t, root, name+".md")
+	}
+}
+
 // TestUpdateOnThisRepositoryGatesProcess runs an update against this
 // repository's own definitions. With the flag off, the run writes no process
 // document and no written file links to it. With the flag on, the document

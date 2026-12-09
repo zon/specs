@@ -18,7 +18,7 @@ All four take the same flags. A full `update` skips agents unless you pass `--ag
 | Flag | Meaning |
 |---|---|
 | `--agents` | Also render agents in a full update. Off by default |
-| `--orchestration` | Also render orchestration-only content. Off by default, on once a docs run records it |
+| `--orchestration` | Also render orchestration-only content, including the architecture docs. Off by default, on once a docs run records it |
 | `--process` | Also render process-only content. Off by default, on once a docs run records it |
 | `--design` | Also render design-only content. Off by default, on once a docs run records it |
 | `--target` | Render for `opencode` (default) or `claude` |

@@ -63,7 +63,7 @@ zpecs review list
 zpecs review fix <mark-id>
 ```
 
-Optional orchestration, process, and design content is off by default. Pass `--orchestration`, `--process`, or `--design` to include it. The docs run records the flags it enabled, so later runs keep that content without the flag.
+Optional orchestration, process, and design content is off by default. Pass `--orchestration`, `--process`, or `--design` to include it. Orchestration includes the architecture documents, the `architecture-reviewer` agent, and the `write-architecture` skill. The docs run records the flags it enabled, so later runs keep that content without the flag.
 
 The docs run writes a `## Zpecs` section into `AGENTS.md`, indexing the standards it installed with when to read each one. It replaces an existing section and leaves the rest of the file alone.
 

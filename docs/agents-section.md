@@ -3,8 +3,8 @@
 * [Milestones](docs/milestones.md) - High level objectives
 * [Regressions](regressions.md) - How to organize and resolve bugs and problems found during other work
 * [Code](docs/zpecs/code.md) - Read before writing code
-  * [Architecture](docs/zpecs/architecture.md) - Read before planning code structure
-  * [Dependencies](docs/zpecs/dependencies.md) - Read before adding, changing, or updating code dependencies
+{{if .orchestration}}  * [Architecture](docs/zpecs/architecture.md) - Read before planning code structure
+{{end}}  * [Dependencies](docs/zpecs/dependencies.md) - Read before adding, changing, or updating code dependencies
   * [Containers](docs/zpecs/containers.md) - Read before building or delivering a container image
 * [Prose](docs/zpecs/prose.md) - Read before writing any kind of prose
 * [Prompts](docs/zpecs/prompts.md) - Read before writing an agent prompt
