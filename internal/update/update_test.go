@@ -17,7 +17,7 @@ import (
 func TestResolveSourceClonesRemote(t *testing.T) {
 	src := testutil.GitRepoURL(t, map[string]string{"seed": "content\n"})
 
-	dir, label, cleanup, err := resolveSource(src)
+	dir, label, cleanup, err := resolveSource(src, "")
 	require.NoError(t, err)
 	defer cleanup()
 	require.Equal(t, src, label)
@@ -30,7 +30,7 @@ func TestResolveSourceClonesRemote(t *testing.T) {
 func TestResolveSourceReadsLocalInPlace(t *testing.T) {
 	dir := t.TempDir()
 
-	gotDir, label, cleanup, err := resolveSource(dir)
+	gotDir, label, cleanup, err := resolveSource(dir, "experience")
 	require.NoError(t, err)
 	require.Equal(t, dir, gotDir)
 	require.Equal(t, dir, label)

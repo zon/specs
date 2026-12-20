@@ -23,6 +23,7 @@ All four take the same flags. A full `update` skips agents unless you pass `--ag
 | `--design` | Also render design-only content. Off by default, on once a docs run records it |
 | `--target` | Render for `opencode` (default) or `claude` |
 | `--source` | Path to a local directory, or a repository URL to clone. Omit it to read from GitHub |
+| `--branch` | Branch to read from a remote source. Defaults to `main` |
 | `--version` | Print the version and quit |
 
 `ZPECS_SOURCE` sets the source when `--source` is absent.

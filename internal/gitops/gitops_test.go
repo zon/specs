@@ -56,17 +56,40 @@ func TestRootReturnsStatErrorForBrokenDotGit(t *testing.T) {
 func TestCloneCopiesRepository(t *testing.T) {
 	src := testutil.GitRepo(t, map[string]string{filepath.Join("skills", "seed", "SKILL.md"): "content\n"})
 
-	dir, cleanup, err := Clone(src)
+	dir, cleanup, err := Clone(src, "")
 	require.NoError(t, err)
 	defer cleanup()
 
 	require.FileExists(t, filepath.Join(dir, "skills", "seed", "SKILL.md"))
 }
 
+func TestCloneChecksOutNamedBranch(t *testing.T) {
+	src := testutil.GitRepo(t, map[string]string{"branch.txt": "main\n"})
+	runGit := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = src
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, "git %v\n%s", args, out)
+	}
+	runGit("checkout", "-qb", "experience")
+	require.NoError(t, os.WriteFile(filepath.Join(src, "branch.txt"), []byte("experience\n"), 0o644))
+	runGit("add", "-A")
+	runGit("commit", "-qm", "experience")
+
+	dir, cleanup, err := Clone("file://"+src, "experience")
+	require.NoError(t, err)
+	defer cleanup()
+
+	data, err := os.ReadFile(filepath.Join(dir, "branch.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "experience\n", string(data))
+}
+
 func TestCloneCleanupRemovesDirectory(t *testing.T) {
 	src := testutil.GitRepo(t, map[string]string{filepath.Join("skills", "seed", "SKILL.md"): "content\n"})
 
-	dir, cleanup, err := Clone(src)
+	dir, cleanup, err := Clone(src, "")
 	require.NoError(t, err)
 	cleanup()
 
@@ -74,7 +97,7 @@ func TestCloneCleanupRemovesDirectory(t *testing.T) {
 }
 
 func TestCloneErrorWrapsCauseAndTrimsOutput(t *testing.T) {
-	_, _, err := Clone(filepath.Join(t.TempDir(), "missing"))
+	_, _, err := Clone(filepath.Join(t.TempDir(), "missing"), "")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "cloning ")
 	var exitErr *exec.ExitError

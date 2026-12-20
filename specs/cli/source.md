@@ -13,6 +13,24 @@ The system SHALL read definitions from the GitHub repository when the user gives
 - WHEN the system reads definitions
 - THEN it reads them from that directory
 
+### Requirement: Branch
+The system SHALL accept a `--branch` flag on commands that read this repository. When reading a remote source, it SHALL read definitions from that branch. The default SHALL be `main`.
+
+#### Scenario: Default branch
+- GIVEN a remote `--source` and no `--branch` flag
+- WHEN the system reads definitions
+- THEN it reads them from the `main` branch
+
+#### Scenario: Named branch
+- GIVEN a remote `--source` and `--branch experience`
+- WHEN the system reads definitions
+- THEN it reads them from the `experience` branch
+
+#### Scenario: Local source
+- GIVEN a local `--source` and a `--branch` flag
+- WHEN the system reads definitions
+- THEN it reads them from that directory
+
 ### Requirement: Local Source Layout
 A local source SHALL mirror the repository layout.
 
