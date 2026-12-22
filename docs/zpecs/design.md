@@ -6,7 +6,12 @@ How to write high level design docs.
 
 ### Objectives
 
-Objective docs live in `design/objectives/`. They outline at a high level what the repo should do.
+Objective docs live in `design/objectives/`. They outline at a high level what the repo should do
+
+* Write the doc as an itemized outline
+* Group similar items by section
+* Link experience docs in the first item that mentions them
+* Describe what should be excluded only if that is the simplest approach
 
 ### Experience
 
