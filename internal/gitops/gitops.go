@@ -39,15 +39,22 @@ func IsRemote(source string) bool {
 	return strings.Contains(source, "://")
 }
 
-// Clone copies the git repository at url into a temp dir and returns a
-// cleanup func that removes it.
-func Clone(url string) (dir string, cleanup func(), err error) {
+// DefaultBranch is the branch Clone checks out when none is named.
+const DefaultBranch = "main"
+
+// Clone copies the named branch of the git repository at url into a temp
+// dir and returns a cleanup func that removes it. An empty branch names
+// DefaultBranch.
+func Clone(url, branch string) (dir string, cleanup func(), err error) {
+	if branch == "" {
+		branch = DefaultBranch
+	}
 	dir, err = os.MkdirTemp("", "zpecs-source-*")
 	if err != nil {
 		return "", nil, err
 	}
 	cleanup = func() { os.RemoveAll(dir) }
-	cmd := exec.Command("git", "clone", "--depth", "1", url, dir)
+	cmd := exec.Command("git", "clone", "--depth", "1", "--branch", branch, url, dir)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		cleanup()
 		return "", nil, fmt.Errorf("cloning %s: %w\n%s", url, err, strings.TrimSpace(string(out)))

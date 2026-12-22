@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/alecthomas/kong"
+	"github.com/zon/specs/internal/gitops"
 	"github.com/zon/specs/internal/review"
 	"github.com/zon/specs/internal/source"
 	"github.com/zon/specs/internal/spec"
@@ -25,6 +26,7 @@ const defaultSourceURL = "https://github.com/zon/specs"
 var cliVars = kong.Vars{
 	"version":        version,
 	"default_source": defaultSourceURL,
+	"default_branch": gitops.DefaultBranch,
 }
 
 // cli is the kong grammar for the whole application.
@@ -43,12 +45,13 @@ type updateCmd struct {
 	Process       bool         `name:"process" default:"false" help:"also render process-only content"`
 	Design        bool         `name:"design" default:"false" help:"also render design-only content"`
 	Source        string       `name:"source" env:"ZPECS_SOURCE" default:"${default_source}" help:"read definitions from a local directory, or clone it if it is a git repository"`
+	Branch        string       `name:"branch" default:"${default_branch}" help:"branch to read from a remote source"`
 	Target        string       `name:"target" enum:"claude,opencode" default:"opencode" help:"render for claude or opencode"`
 }
 
 // options resolves the parsed flags into update options.
 func (u *updateCmd) options() update.Options {
-	return update.Options{Scope: u.Scope, Agents: u.Agents, Orchestration: u.Orchestration, Process: u.Process, Design: u.Design, Source: u.Source, Target: u.Target}
+	return update.Options{Scope: u.Scope, Agents: u.Agents, Orchestration: u.Orchestration, Process: u.Process, Design: u.Design, Source: u.Source, Branch: u.Branch, Target: u.Target}
 }
 
 func (u *updateCmd) Run() error {

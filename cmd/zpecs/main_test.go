@@ -80,25 +80,28 @@ func TestParseUpdate(t *testing.T) {
 		want    update.Options
 		wantErr bool
 	}{
-		{name: "defaults", args: nil, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: defaultSourceURL}},
-		{name: "all scope", args: []string{"all"}, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: defaultSourceURL}},
-		{name: "scope", args: []string{"skills"}, want: update.Options{Scope: source.ScopeSkills, Target: source.Opencode, Source: defaultSourceURL}},
-		{name: "docs scope", args: []string{"docs"}, want: update.Options{Scope: source.ScopeDocs, Target: source.Opencode, Source: defaultSourceURL}},
-		{name: "agents", args: []string{"--agents"}, want: update.Options{Scope: source.ScopeAll, Agents: true, Target: source.Opencode, Source: defaultSourceURL}},
-		{name: "agents equals", args: []string{"--agents=true"}, want: update.Options{Scope: source.ScopeAll, Agents: true, Target: source.Opencode, Source: defaultSourceURL}},
-		{name: "agents false", args: []string{"--agents=false"}, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: defaultSourceURL}},
-		{name: "orchestration", args: []string{"--orchestration"}, want: update.Options{Scope: source.ScopeAll, Orchestration: true, Target: source.Opencode, Source: defaultSourceURL}},
-		{name: "orchestration equals", args: []string{"--orchestration=true"}, want: update.Options{Scope: source.ScopeAll, Orchestration: true, Target: source.Opencode, Source: defaultSourceURL}},
-		{name: "orchestration false", args: []string{"--orchestration=false"}, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: defaultSourceURL}},
-		{name: "claude target", args: []string{"--target", "claude"}, want: update.Options{Scope: source.ScopeAll, Target: source.Claude, Source: defaultSourceURL}},
-		{name: "claude target equals", args: []string{"--target=claude"}, want: update.Options{Scope: source.ScopeAll, Target: source.Claude, Source: defaultSourceURL}},
-		{name: "source", args: []string{"--source", "/tmp/src"}, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: "/tmp/src"}},
-		{name: "source equals", args: []string{"--source=/tmp/src"}, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: "/tmp/src"}},
-		{name: "all together", args: []string{"agents", "--agents", "--source", "/tmp/src", "--target", "claude"}, want: update.Options{Scope: source.ScopeAgents, Agents: true, Target: source.Claude, Source: "/tmp/src"}},
+		{name: "defaults", args: nil, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: defaultSourceURL, Branch: "main"}},
+		{name: "all scope", args: []string{"all"}, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: defaultSourceURL, Branch: "main"}},
+		{name: "scope", args: []string{"skills"}, want: update.Options{Scope: source.ScopeSkills, Target: source.Opencode, Source: defaultSourceURL, Branch: "main"}},
+		{name: "docs scope", args: []string{"docs"}, want: update.Options{Scope: source.ScopeDocs, Target: source.Opencode, Source: defaultSourceURL, Branch: "main"}},
+		{name: "agents", args: []string{"--agents"}, want: update.Options{Scope: source.ScopeAll, Agents: true, Target: source.Opencode, Source: defaultSourceURL, Branch: "main"}},
+		{name: "agents equals", args: []string{"--agents=true"}, want: update.Options{Scope: source.ScopeAll, Agents: true, Target: source.Opencode, Source: defaultSourceURL, Branch: "main"}},
+		{name: "agents false", args: []string{"--agents=false"}, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: defaultSourceURL, Branch: "main"}},
+		{name: "orchestration", args: []string{"--orchestration"}, want: update.Options{Scope: source.ScopeAll, Orchestration: true, Target: source.Opencode, Source: defaultSourceURL, Branch: "main"}},
+		{name: "orchestration equals", args: []string{"--orchestration=true"}, want: update.Options{Scope: source.ScopeAll, Orchestration: true, Target: source.Opencode, Source: defaultSourceURL, Branch: "main"}},
+		{name: "orchestration false", args: []string{"--orchestration=false"}, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: defaultSourceURL, Branch: "main"}},
+		{name: "claude target", args: []string{"--target", "claude"}, want: update.Options{Scope: source.ScopeAll, Target: source.Claude, Source: defaultSourceURL, Branch: "main"}},
+		{name: "claude target equals", args: []string{"--target=claude"}, want: update.Options{Scope: source.ScopeAll, Target: source.Claude, Source: defaultSourceURL, Branch: "main"}},
+		{name: "source", args: []string{"--source", "/tmp/src"}, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: "/tmp/src", Branch: "main"}},
+		{name: "source equals", args: []string{"--source=/tmp/src"}, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: "/tmp/src", Branch: "main"}},
+		{name: "branch", args: []string{"--branch", "experience"}, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: defaultSourceURL, Branch: "experience"}},
+		{name: "branch equals", args: []string{"--branch=experience"}, want: update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: defaultSourceURL, Branch: "experience"}},
+		{name: "all together", args: []string{"agents", "--agents", "--source", "/tmp/src", "--branch", "experience", "--target", "claude"}, want: update.Options{Scope: source.ScopeAgents, Agents: true, Target: source.Claude, Source: "/tmp/src", Branch: "experience"}},
 		{name: "unknown scope", args: []string{"vscode"}, wantErr: true},
 		{name: "unknown target", args: []string{"--target", "vscode"}, wantErr: true},
 		{name: "missing target value", args: []string{"--target"}, wantErr: true},
 		{name: "missing source value", args: []string{"--source"}, wantErr: true},
+		{name: "missing branch value", args: []string{"--branch"}, wantErr: true},
 		{name: "unknown flag", args: []string{"--force"}, wantErr: true},
 	}
 
@@ -169,7 +172,7 @@ func TestParseUpdateEnvOverridesDefault(t *testing.T) {
 	t.Setenv("ZPECS_SOURCE", "/env/src")
 	got, err := parseUpdateArgs(t)
 	require.NoError(t, err)
-	want := update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: "/env/src"}
+	want := update.Options{Scope: source.ScopeAll, Target: source.Opencode, Source: "/env/src", Branch: "main"}
 	require.Equal(t, want, got)
 }
 
@@ -190,6 +193,7 @@ func TestRunRecognizesCommands(t *testing.T) {
 		{name: "update agents", args: []string{"update", "agents"}},
 		{name: "update with target", args: []string{"update", "--target", "claude"}},
 		{name: "update with source", args: []string{"update", "skills", "--source", sourceDir}},
+		{name: "update with branch", args: []string{"update", "skills", "--branch", "main"}},
 		{name: "unknown command", args: []string{"install"}, wantErr: true},
 		{name: "update docs", args: []string{"update", "docs"}},
 		{name: "unknown scope", args: []string{"update", "vscode"}, wantErr: true},
@@ -284,6 +288,13 @@ func TestUpdateHelpListsDesignFlag(t *testing.T) {
 	out, err := exec.Command(binary, "update", "--help").CombinedOutput()
 	require.NoError(t, err, "zpecs update --help failed\n%s", out)
 	require.Contains(t, string(out), "--design")
+}
+
+func TestUpdateHelpListsBranchFlag(t *testing.T) {
+	binary := buildBinary(t, t.TempDir())
+	out, err := exec.Command(binary, "update", "--help").CombinedOutput()
+	require.NoError(t, err, "zpecs update --help failed\n%s", out)
+	require.Contains(t, string(out), "--branch")
 }
 
 // TestDocsDocumentOrchestrationFlag checks that the user-facing docs
@@ -501,6 +512,31 @@ func TestBinaryReadsFromDefaultSource(t *testing.T) {
 	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, "zpecs update failed\n%s", out)
 	_, err = os.Stat(filepath.Join(work, ".opencode", "skills", "prose-editor", "SKILL.md"))
+	require.NoError(t, err)
+}
+
+func TestBinaryReadsFromNamedBranch(t *testing.T) {
+	binary := buildBinary(t, t.TempDir())
+	work := testutil.GitRepo(t, nil)
+	src := gitCloneSource(t)
+	runGit := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = src
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, "git %v\n%s", args, out)
+	}
+	runGit("checkout", "-qb", "experience")
+	require.NoError(t, os.MkdirAll(filepath.Join(src, "skills", "branch-only"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(src, "skills", "branch-only", "SKILL.md"), []byte("# branch-only\n"), 0o644))
+	runGit("add", "-A")
+	runGit("commit", "-qm", "experience")
+
+	cmd := exec.Command(binary, "update", "skills", "--source", "file://"+src, "--branch", "experience")
+	cmd.Dir = work
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, "zpecs update failed\n%s", out)
+	_, err = os.Stat(filepath.Join(work, ".opencode", "skills", "branch-only", "SKILL.md"))
 	require.NoError(t, err)
 }
 

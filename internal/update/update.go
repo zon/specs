@@ -26,6 +26,7 @@ type Options struct {
 	Process       bool
 	Design        bool
 	Source        string
+	Branch        string
 	Target        string
 }
 
@@ -35,7 +36,7 @@ func Run(opts Options) error {
 	if err != nil {
 		return err
 	}
-	sourceDir, sourceLabel, cleanup, err := resolveSource(opts.Source)
+	sourceDir, sourceLabel, cleanup, err := resolveSource(opts.Source, opts.Branch)
 	if err != nil {
 		return err
 	}
@@ -181,11 +182,11 @@ func renderDefs(defs []source.Definition, content func(source.Definition) (strin
 
 // resolveSource returns the directory the definitions come from, the
 // label to report, and a cleanup func. A value with a scheme is a
-// repository to clone. Anything else is a local directory to read in
-// place.
-func resolveSource(source string) (dir, label string, cleanup func(), err error) {
+// repository to clone from its named branch. Anything else is a local
+// directory to read in place.
+func resolveSource(source, branch string) (dir, label string, cleanup func(), err error) {
 	if gitops.IsRemote(source) {
-		dir, cleanup, err = gitops.Clone(source)
+		dir, cleanup, err = gitops.Clone(source, branch)
 		if err != nil {
 			return "", "", nil, err
 		}
