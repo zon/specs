@@ -15,7 +15,7 @@ Create a well-formed project file based on the user's description of the work to
 
 2. **Read the format docs** to refresh your understanding:
    - [docs/zpecs/project.md](docs/zpecs/project.md)
-   - [docs/zpecs/requirements.md](docs/zpecs/requirements.md)
+   - [docs/zpecs/project-requirements.md](docs/zpecs/project-requirements.md)
 
 3. **Draft the requirements.** Write one entry per iteration, stating the outcome rather than the implementation, and split anything that needs more than one round of work into separate entries. Cover the edge cases and operational requirements the user's description implies, and add the version bump if one is needed.
 

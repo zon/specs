@@ -17,7 +17,7 @@ Project files live at `./projects/<slug>.yaml`, under the repo root. The base na
 
 ## Writing Requirements
 
-The agent sees the selected requirement and the rest of the file, so write each entry to stand on its own. See [Writing Requirements](requirements.md).
+The agent sees the selected requirement and the rest of the file, so write each entry to stand on its own. See [Writing Requirements](project-requirements.md).
 
 ## Version Bumps
 
