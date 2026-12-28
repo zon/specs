@@ -14,17 +14,21 @@ A collection of resources in the repo that build the project.{{if .orchestration
 
 A coherent slice of user-facing or system-facing behavior: something a user can do, or something the system does for them.
 
-## Requirement
-
-A single behavior the system must have. Requirements live in a [spec](specs.md) or a [project](project.md).
-
 ## Scenario
 
 A concrete example of a requirement in action, in Given/When/Then form. Scenarios live in a [spec](specs.md).
 
 ## Project
 
-A YAML or JSON file listing requirements for a coding agent. See [Project Format](project.md).
+A YAML or JSON file listing [project requirements](glossary.md#project-requirement) for a coding agent. See [Project Format](project.md).
+
+## Project Requirement
+
+A unit of work for one iteration of a coding agent, listed in a [project](project.md). See [Writing Requirements](project-requirements.md).
+
+## Project Runbook
+
+A Markdown file with concise steps for what an agent needs between projects. See [Writing Runbooks](project-runbook.md).
 
 ## Deep Module
 

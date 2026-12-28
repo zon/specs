@@ -1,6 +1,6 @@
 # Writing Requirements
 
-A [requirement](glossary.md#requirement) in a [project](project.md) is one iteration's worth of work. Requirements describe **what should happen** and may define high-level interfaces, but should not include low-level implementation detail.
+A [project requirement](glossary.md#project-requirement) in a [project](project.md) is one iteration's worth of work. Project requirements describe **what should happen** and may define high-level interfaces, but should not include low-level implementation detail.
 
 ## Good vs Bad Examples
 

@@ -29,7 +29,7 @@ Skills an agent invokes by name to write new specs, architecture, projects, and 
 |---|---|
 | `write-spec` | `specs/<path>.md` |
 | `write-architecture` | `specs/architecture.yaml` |
-| `write-project` | `projects/<slug>.yaml` |
+| `write-project` | `projects/<slug>.yaml`, `projects/<slug>/` |
 | `write-skill` | `skills/<name>/SKILL.md` |
 | `write-agent` | `agents/<name>.md` |
 

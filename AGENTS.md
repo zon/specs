@@ -16,7 +16,7 @@ Documents live in [docs/zpecs/](docs/zpecs/README.md) and install to `docs/zpecs
 
 - **Link between documents with plain relative links.** From inside `docs/zpecs/`, that is a bare filename: `[Architecture Format](architecture-outline.md)`.
 - **Never rewrite a link to an absolute URL.** Install is a file copy. A raw GitHub URL would pin the target to whatever this repo looked like at install time.
-- **Paths belonging to the target project stay unlinked.** `specs/architecture.yaml`, `specs/<path>.md`, and `projects/<slug>.yaml` are resolved wherever a skill runs, so write them as code spans.
+- **Paths belonging to the target project stay unlinked.** `specs/architecture.yaml`, `specs/<path>.md`, `projects/<slug>.yaml`, `projects/<slug>/<step-index>-<step-slug>.yaml`, and `projects/<slug>/<step-index>-<step-slug>-runbook.md` are resolved wherever a skill runs, so write them as code spans.
 
 ## Editing Skills
 
